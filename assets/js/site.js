@@ -310,6 +310,9 @@ function mountFixedElements(data, currentPageId, waDefault, telHref) {
         ${icon("phone")}
         <span>${esc(data.fixedElements.stickyCallLabel)}</span>
       </a>
+      <a class="mobile-bar__finishing" href="${esc(finishingTarget)}" aria-label="${esc(data.fixedElements.finishingTabAria)}">
+        ${icon("spark")}
+      </a>
     </div>
   `;
 }
@@ -571,9 +574,9 @@ export function initRevealObserver() {
       if (el.classList.contains("is-visible")) return;
       const rect = el.getBoundingClientRect();
       if (rect.height === 0 && rect.width === 0) return;
-      // Reveal anything already on screen, or scrolled past, so nothing can
-      // stay invisible if a scroll event is missed.
-      if (rect.top < viewport * 0.94 && rect.bottom > -1) el.classList.add("is-visible");
+      // Reveal anything on screen or already scrolled past, so a section can
+      // never sit there as an empty band if a scroll event is missed.
+      if (rect.top < viewport * 0.94) el.classList.add("is-visible");
     });
   };
 
@@ -587,7 +590,9 @@ export function initRevealObserver() {
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule);
   window.addEventListener("load", schedule);
-  setTimeout(check, 400);
+  window.addEventListener("orientationchange", schedule);
+  [200, 600, 1200, 2500].forEach((delay) => setTimeout(check, delay));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(check);
 }
 
 
