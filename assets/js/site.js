@@ -270,7 +270,6 @@ export function mountSharedChrome(data, currentPageId) {
 
         <div class="footer-bottom">
           <span>© ${yearAr} ${esc(data.footer.copyright)}</span>
-          <a class="footer-admin-link" href="${esc(siteUrl("/admin/"))}">إدارة المحتوى</a>
         </div>
       </div>
     `;
