@@ -209,8 +209,9 @@ ol {
 }
 
 .section--lazy {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 520px;
+  /* Intentionally not using content-visibility: auto — it makes in-page anchor
+     jumps land on estimated heights and can skip painting in print/capture. */
+  content-visibility: visible;
 }
 
 .section-divider {

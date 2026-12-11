@@ -90,9 +90,13 @@ function hydrateFinishing(data) {
     heroMedia.innerHTML = renderMediaSlot({
       label: heroSlot.label,
       imageUrl: heroSlot.imageUrl,
-      aspect: heroSlot.aspect || "16 / 10"
+      aspect: heroSlot.aspect || "16 / 10",
+      alt: heroSlot.alt || ""
     });
   }
+
+  const protocolTitleEl = document.getElementById("finishing-protocol-title");
+  if (protocolTitleEl && f.protocolSubtitle) protocolTitleEl.textContent = f.protocolSubtitle;
 
   // Protocol steps
   const protocolEl = document.getElementById("finishing-protocol");
@@ -133,11 +137,49 @@ function hydrateFinishing(data) {
       .map(
         (slot) => `
         <figure class="reveal">
-          ${renderMediaSlot({ label: slot.label, imageUrl: slot.imageUrl, aspect: slot.aspect || "4 / 3" })}
+          ${renderMediaSlot({ label: slot.label, imageUrl: slot.imageUrl, aspect: slot.aspect || "4 / 3", alt: slot.alt || "" })}
         </figure>`
       )
       .join("");
   }
+
+  // Prep checklist
+  const prepGrid = document.getElementById("finishing-prep-grid");
+  if (prepGrid && f.prepItems) {
+    prepGrid.innerHTML = f.prepItems
+      .map(
+        (item, idx) => `
+        <article class="step-card reveal">
+          <span class="step-card__num">${esc(new Intl.NumberFormat("ar-EG", { minimumIntegerDigits: 2, useGrouping: false }).format(idx + 1))}</span>
+          <div>
+            <h3 class="step-card__title">${esc(item.title)}</h3>
+            <p class="step-card__desc">${esc(item.description)}</p>
+          </div>
+        </article>`
+      )
+      .join("");
+  }
+
+  // Scope: included vs excluded
+  const scopeGrid = document.getElementById("finishing-scope-grid");
+  if (scopeGrid) {
+    const listHtml = (items, mark) =>
+      (items || []).map((line) => `<li>${mark}<span>${esc(line)}</span></li>`).join("");
+    scopeGrid.innerHTML = `
+      <div class="scope-card scope-card--included reveal">
+        <h3 class="scope-card__title">من ضمن الخدمة</h3>
+        <ul class="scope-list">${listHtml(f.scopeIncluded, icon("check"))}</ul>
+      </div>
+      <div class="scope-card scope-card--excluded reveal">
+        <h3 class="scope-card__title">خارج نطاق الخدمة</h3>
+        <ul class="scope-list">${listHtml(f.scopeExcluded, icon("close"))}</ul>
+      </div>
+    `;
+  }
+  const scopeNote = document.getElementById("finishing-scope-note");
+  if (scopeNote && f.scopeNote) scopeNote.textContent = f.scopeNote;
+
+  renderFaqAccordion(document.getElementById("finishing-faq-list"), f.faq);
 
   bindBookingForm(document.getElementById("finishing-form"), data, "تنظيف بعد التشطيب");
 }
@@ -203,6 +245,7 @@ function hydrateContact(data) {
         <div>
           <div style="font-weight:700;">اتصال هاتفي</div>
           <div class="ltr-num" style="font-size:0.88rem;color:var(--gold-light);">${esc(data.contact.phoneDisplay)}</div>
+          ${data.contact.phoneLocal ? `<div class="ltr-num" style="font-size:0.78rem;color:var(--ink-muted);">${esc(data.contact.phoneLocal)}</div>` : ""}
         </div>
       </a>
       <div class="contact-pill">

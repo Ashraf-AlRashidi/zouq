@@ -264,6 +264,21 @@ function renderBeforeAfter(data) {
   if (!container) return;
 
   const slots = data.beforeAfter.slots || [];
+  const hasRealPhotos = slots.some((s) => s.beforeImage || s.afterImage);
+
+  // The comparison only appears once real before/after photos are added through
+  // the admin panel. Until then the section (and its divider) stay hidden so the
+  // page never shows empty frames or stock imagery posing as our own work.
+  if (!hasRealPhotos) {
+    const section = document.getElementById("before-after");
+    if (section) {
+      const divider = section.previousElementSibling;
+      if (divider && divider.classList.contains("section-divider")) divider.hidden = true;
+      section.hidden = true;
+    }
+    return;
+  }
+
   let activeIndex = 0;
 
   const paint = () => {
@@ -345,6 +360,35 @@ function renderBeforeAfter(data) {
   paint();
 }
 
+function renderEditorial(data) {
+  const head = document.getElementById("editorial-header");
+  const grid = document.getElementById("editorial-grid");
+  const note = document.getElementById("editorial-note");
+  if (!data.editorial) return;
+  if (head) {
+    head.innerHTML = `
+      <span class="eyebrow">${esc(data.editorial.eyebrow)}</span>
+      <h2 class="section-title">${esc(data.editorial.title)}</h2>
+      <p class="section-subtitle">${esc(data.editorial.subtitle)}</p>
+    `;
+  }
+  if (grid) {
+    grid.innerHTML = (data.editorial.items || [])
+      .map(
+        (item) => `
+      <figure class="editorial-card reveal">
+        ${renderMediaSlot({ label: item.title, imageUrl: item.image, aspect: "4 / 3", alt: item.alt })}
+        <figcaption class="editorial-card__body">
+          <span class="editorial-card__title">${esc(item.title)}</span>
+          <span class="editorial-card__caption">${esc(item.caption)}</span>
+        </figcaption>
+      </figure>`
+      )
+      .join("");
+  }
+  if (note) note.textContent = data.editorial.note || "";
+}
+
 function renderWhyUs(data) {
   const head = document.getElementById("why-header");
   const grid = document.getElementById("why-grid");
@@ -377,7 +421,6 @@ function renderReviews(data) {
     head.innerHTML = `
       <span class="eyebrow">${esc(data.reviews.eyebrow)}</span>
       <h2 class="section-title">${esc(data.reviews.title)}</h2>
-      <p class="section-subtitle">${esc(data.reviews.placeholderSub)}</p>
     `;
   }
   if (!grid) return;
@@ -398,27 +441,14 @@ function renderReviews(data) {
     return;
   }
 
-  const count = data.reviews.slotsCount || 3;
-  grid.innerHTML = Array.from({ length: count })
-    .map(
-      (_, i) => `
-      <article class="review-slot reveal" aria-label="مساحة تقييم عميل ${i + 1}">
-        <div>
-          <div class="review-slot__quote-mark" aria-hidden="true">“</div>
-          <p class="review-slot__title" style="margin-block-start:10px;">${esc(data.reviews.placeholderHeading)}</p>
-          <p class="review-slot__sub" style="margin-block-start:6px;">مساحة مخصصة لتقييم حقيقي بعد تسليم الخدمة.</p>
-        </div>
-        <div class="review-slot__bar" aria-hidden="true">
-          <span class="review-slot__avatar"></span>
-          <span class="review-slot__lines">
-            <span class="review-slot__line" style="width: 55%;"></span>
-            <span class="review-slot__line" style="width: 34%;"></span>
-          </span>
-        </div>
-      </article>
-    `
-    )
-    .join("");
+  // No real reviews yet: say so plainly instead of showing empty rating cards.
+  grid.innerHTML = `
+    <article class="card reveal review-honest">
+      <div class="review-slot__quote-mark" aria-hidden="true">“</div>
+      <p class="review-honest__title">${esc(data.reviews.placeholderHeading)}</p>
+      <p class="review-honest__sub">${esc(data.reviews.placeholderSub)}</p>
+    </article>
+  `;
 }
 
 function renderBookingAside(data) {
@@ -463,6 +493,7 @@ async function initHome() {
   renderHero(data);
   renderTrustStrip(data);
   renderServices(data);
+  renderEditorial(data);
 
   const pkgHead = document.getElementById("packages-header");
   if (pkgHead) {

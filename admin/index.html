@@ -6,25 +6,25 @@
   <meta name="theme-color" content="#0B0B0C">
   <meta name="robots" content="noindex, nofollow">
   <title>لوحة إدارة المحتوى | ذوق</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/design-system.css">
-  <link rel="stylesheet" href="/assets/css/pages.css">
+  <link rel="stylesheet" href="../assets/css/design-system.css">
+  <link rel="stylesheet" href="../assets/css/pages.css">
 </head>
-<body data-page="admin" class="no-mobile-bar">
+<body data-page="admin" data-base="../" class="no-mobile-bar">
   <a class="skip-link" href="#main-content">الانتقال إلى المحتوى</a>
   <header class="site-header" id="site-header"></header>
 
   <main id="main-content">
-    <!-- Password Gate -->
+    <!-- Screen lock -->
     <section class="container" id="admin-gate-wrap">
       <div class="card card--gold admin-gate">
         <span class="eyebrow">لوحة التحكم</span>
         <h1 style="font-size:1.6rem;margin-block-end:8px;">إدارة محتوى ذوق</h1>
         <p style="font-size:0.92rem;color:var(--ink-secondary);margin-block-end:20px;">
-          أدخل كلمة المرور لإدارة الباقات، الأسعار، تقدير المساحات، ومساحات الصور.
+          أدخل كلمة المرور لتعديل الباقات، الأسعار، تقدير المساحات، ومساحات الصور.
         </p>
         <form id="admin-login-form" novalidate style="display:flex;flex-direction:column;gap:14px;">
           <div class="field">
@@ -37,16 +37,16 @@
       </div>
     </section>
 
-    <!-- Authenticated Editor -->
+    <!-- Editor -->
     <div id="admin-app" hidden>
       <div class="admin-bar">
         <div class="container admin-bar__inner">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <strong style="color:var(--gold-light);">إدارة content.json</strong>
-            <a class="btn btn--ghost" href="/" style="min-height:44px;">معاينة الموقع</a>
+            <strong style="color:var(--gold-light);">إدارة المحتوى</strong>
+            <a class="btn btn--ghost" href="../" style="min-height:44px;">معاينة الموقع</a>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn--primary" type="button" id="btn-save-content">حفظ التعديلات</button>
+            <button class="btn btn--primary" type="button" id="btn-save-content">حفظ ونشر التعديلات</button>
             <button class="btn btn--secondary" type="button" id="btn-download-json">تحميل JSON</button>
             <button class="btn btn--ghost" type="button" id="btn-logout">خروج</button>
           </div>
@@ -56,6 +56,56 @@
       <section class="section section--tight">
         <div class="container">
           <div class="admin-status" id="admin-status" role="status" aria-live="polite"></div>
+
+          <!-- GitHub connection -->
+          <div class="card" id="github-card" style="margin-block-end:var(--s-5);">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h2 style="font-size:1.15rem;margin-block-end:6px;">ربط الحفظ بحساب GitHub</h2>
+                <p style="font-size:0.88rem;color:var(--ink-secondary);max-width:62ch;">
+                  عشان التعديلات تنشر على الموقع مباشرة، الصق توكن GitHub هنا. التوكن بيتخزن في تبويب المتصفح بس
+                  وبيتمسح أول ما تقفل التاب — مش بيتحفظ في الموقع ولا في الملفات.
+                </p>
+              </div>
+              <span class="admin-conn-badge" id="github-badge">غير متصل</span>
+            </div>
+
+            <div class="form-grid" style="margin-block-start:16px;">
+              <div class="field field--full">
+                <label class="field__label" for="gh-token">توكن GitHub (Fine-grained token)</label>
+                <input class="field__input" id="gh-token" type="password" dir="ltr" autocomplete="off"
+                       placeholder="github_pat_..." style="font-family:ui-monospace,monospace;">
+              </div>
+              <div class="field">
+                <label class="field__label" for="gh-owner">المستخدم / المنظمة</label>
+                <input class="field__input" id="gh-owner" dir="ltr" value="Ashraf-AlRashidi">
+              </div>
+              <div class="field">
+                <label class="field__label" for="gh-repo">اسم المستودع</label>
+                <input class="field__input" id="gh-repo" dir="ltr" value="zouq">
+              </div>
+              <div class="field">
+                <label class="field__label" for="gh-branch">الفرع</label>
+                <input class="field__input" id="gh-branch" dir="ltr" value="main">
+              </div>
+              <div class="field" style="justify-content:flex-end;">
+                <button class="btn btn--secondary" type="button" id="btn-test-gh">اختبار الاتصال</button>
+              </div>
+            </div>
+
+            <details style="margin-block-start:14px;">
+              <summary style="cursor:pointer;font-size:0.9rem;color:var(--gold-light);">إزاي أطلع التوكن؟ (خطوات بالتفصيل)</summary>
+              <ol class="admin-steps">
+                <li>افتح <span dir="ltr">github.com</span> وادخل بحسابك.</li>
+                <li>من الصورة الشخصية: <span dir="ltr">Settings → Developer settings → Personal access tokens → Fine-grained tokens</span>.</li>
+                <li>اضغط <span dir="ltr">Generate new token</span>.</li>
+                <li>في <span dir="ltr">Repository access</span> اختار <span dir="ltr">Only select repositories</span> وحدد <span dir="ltr">zouq</span> بس.</li>
+                <li>في <span dir="ltr">Permissions → Repository permissions</span> اختار <span dir="ltr">Contents: Read and write</span>.</li>
+                <li>حدد مدة صلاحية قصيرة لو تحب، واضغط <span dir="ltr">Generate token</span> وانسخ التوكن.</li>
+                <li>ارجع هنا والصقه فوق، واضغط «اختبار الاتصال».</li>
+              </ol>
+            </details>
+          </div>
 
           <div class="admin-tabs" role="tablist" aria-label="أقسام الإدارة">
             <button class="admin-tab" type="button" role="tab" data-tab="packages" aria-selected="true">الباقات</button>
@@ -74,6 +124,6 @@
   </main>
 
   <footer class="site-footer" id="site-footer"></footer>
-  <script type="module" src="/assets/js/admin.js"></script>
+  <script type="module" src="../assets/js/admin.js"></script>
 </body>
 </html>

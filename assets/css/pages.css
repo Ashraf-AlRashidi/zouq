@@ -1327,3 +1327,236 @@
     align-items: start;
   }
 }
+
+/* Editorial band (home) — illustrative imagery
+   ========================================================================== */
+
+.editorial-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-4);
+}
+
+.editorial-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg) 100%);
+  overflow: hidden;
+}
+
+.editorial-card .media-slot {
+  border: 0;
+  border-radius: 0;
+  aspect-ratio: var(--slot-aspect, 4 / 3);
+}
+
+.editorial-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 var(--s-4) var(--s-4);
+}
+
+.editorial-card__title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.editorial-card__caption {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.editorial-note {
+  margin-block-start: var(--s-5);
+  padding-block-start: var(--s-3);
+  border-block-start: 1px solid var(--line);
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--ink-muted);
+}
+
+/* Service scope — what is and is not included
+   ========================================================================== */
+
+.scope-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-4);
+}
+
+.scope-card {
+  padding: var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+}
+
+.scope-card--included {
+  border-color: var(--gold-line);
+}
+
+.scope-card__title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-block-end: var(--s-3);
+  color: var(--gold-light);
+}
+
+.scope-card--excluded .scope-card__title {
+  color: var(--ink-secondary);
+}
+
+.scope-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.scope-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.93rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.scope-list svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-block-start: 3px;
+  color: var(--gold);
+}
+
+.scope-card--excluded .scope-list svg {
+  color: var(--ink-muted);
+}
+
+.scope-note {
+  margin-block-start: var(--s-4);
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--ink-muted);
+}
+
+@media (min-width: 640px) {
+  .scope-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .editorial-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-5);
+  }
+
+  .editorial-card__body {
+    padding: 0 var(--s-5) var(--s-5);
+  }
+}
+
+/* Admin — GitHub connection card & uploads
+   ========================================================================== */
+
+.admin-conn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.admin-conn-badge[data-tone="ok"] {
+  border-color: rgba(142, 182, 149, 0.5);
+  color: var(--success);
+}
+
+.admin-conn-badge[data-tone="error"] {
+  border-color: rgba(212, 118, 108, 0.5);
+  color: var(--danger);
+}
+
+.admin-conn-badge[data-tone="busy"] {
+  border-color: var(--gold-line-strong);
+  color: var(--gold-light);
+}
+
+.admin-steps {
+  margin-block-start: 10px;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: var(--ink-secondary);
+}
+
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.upload-row__hint {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  width: 100%;
+}
+
+.upload-btn {
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.upload-thumb {
+  display: inline-flex;
+  width: 64px;
+  height: 48px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.upload-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Honest empty reviews block
+   ========================================================================== */
+
+.review-honest {
+  grid-column: 1 / -1;
+  max-width: 720px;
+}
+
+.review-honest__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-block: 10px 8px;
+}
+
+.review-honest__sub {
+  font-size: 0.93rem;
+  line-height: 1.8;
+  color: var(--ink-secondary);
+}

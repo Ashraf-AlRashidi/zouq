@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B0B0C">
+  <meta name="robots" content="noindex">
+  <title>الصفحة غير موجودة | ذوق</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      background: radial-gradient(circle at 50% 0%, rgba(201,169,110,.10), transparent 60%), #0b0b0c;
+      color: #f4f1ea; font-family: "Tajawal", -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      text-align: center; direction: rtl;
+    }
+    .box { max-width: 460px; }
+    .mark { font-size: 1.6rem; font-weight: 700; color: #dfc48c; letter-spacing: .02em; }
+    .mark span { display: block; font-size: .7rem; letter-spacing: .34em; color: #847d70; margin-top: 4px; }
+    .code { font-size: 4.4rem; font-weight: 700; color: #c9a96e; margin: 28px 0 6px; line-height: 1; }
+    h1 { font-size: 1.25rem; margin: 0 0 10px; font-weight: 700; }
+    p { color: #bab3a6; line-height: 1.8; font-size: .95rem; margin: 0 0 26px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+      padding: 0 26px; border-radius: 999px; text-decoration: none; font-weight: 700;
+      background: linear-gradient(180deg, #dfc48c, #c9a96e); color: #17130a;
+    }
+    .hint { margin-top: 18px; font-size: .8rem; color: #847d70; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="mark">ذوق<span>ZAWQ</span></div>
+    <div class="code">٤٠٤</div>
+    <h1>الصفحة اللي بتدور عليها مش موجودة</h1>
+    <p>يمكن الرابط قديم أو فيه غلطة صغيرة. تقدر ترجع للرئيسية وتكمل من هناك.</p>
+    <a class="btn" id="home-link" href="/">العودة للرئيسية</a>
+    <p class="hint">أو تواصل معنا على واتساب لو محتاج مساعدة.</p>
+  </div>
+  <script>
+    (function () {
+      // Works on a project subpath (/zouq/) and on a domain root.
+      var parts = location.pathname.split("/").filter(Boolean);
+      var root = parts.length > 1 ? "/" + parts[0] + "/" : "/";
+      document.getElementById("home-link").href = root;
+    })();
+  </script>
+</body>
+</html>

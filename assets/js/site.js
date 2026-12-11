@@ -7,6 +7,26 @@
 
 export const PREVIEW_STORAGE_KEY = "zawq_content_preview_v1";
 
+/* Site base path.
+   Every page declares <body data-base="./"> (root) or data-base="../" (one level deep).
+   Content links are authored site-root-absolute ("/packages/", "/assets/images/x.jpg")
+   and resolved through siteUrl() so the same files work on GitHub Pages project
+   subpaths, on a domain root, and on localhost. */
+const SITE_BASE = (() => {
+  const raw = typeof document !== "undefined" ? document.body?.dataset?.base || "./" : "./";
+  return raw.endsWith("/") ? raw : `${raw}/`;
+})();
+
+export function siteUrl(target = "/") {
+  const value = String(target ?? "").trim();
+  if (!value) return SITE_BASE;
+  if (/^(?:[a-z]+:)?\/\//i.test(value) || value.startsWith("data:") || value.startsWith("mailto:") || value.startsWith("tel:")) {
+    return value;
+  }
+  if (value.startsWith("#")) return value;
+  return `${SITE_BASE}${value.replace(/^\.?\//, "")}`;
+}
+
 const ICONS = {
   map: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 1 1 13 0c0 5.2-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>`,
   users: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.2"/><path d="M16.5 14a4.2 4.2 0 0 1 4 4.5"/></svg>`,
@@ -75,7 +95,7 @@ export function buildWhatsAppUrl(phoneDigits, message) {
 }
 
 export function renderMediaSlot({ label, imageUrl = "", aspect = "4 / 3", alt = "" }) {
-  const safeSrc = sanitizeUrl(imageUrl);
+  const safeSrc = imageUrl ? siteUrl(sanitizeUrl(imageUrl)) : "";
   const hasImg = Boolean(safeSrc);
   return `
     <div class="media-slot ${hasImg ? "has-image" : ""}" style="--slot-aspect: ${esc(aspect)}">
@@ -95,10 +115,10 @@ export function renderMediaSlot({ label, imageUrl = "", aspect = "4 / 3", alt = 
 export async function loadContent() {
   let remote = null;
   try {
-    const res = await fetch("/data/content.json", { cache: "no-cache" });
+    const res = await fetch(siteUrl("/data/content.json"), { cache: "no-cache" });
     if (res.ok) remote = await res.json();
   } catch (err) {
-    console.warn("Could not fetch /data/content.json", err);
+    console.warn("Could not fetch data/content.json", err);
   }
 
   try {
@@ -127,13 +147,13 @@ export function mountSharedChrome(data, currentPageId) {
     const navLinksHtml = data.navigation
       .map(
         (item) =>
-          `<a class="desktop-nav__link" href="${esc(item.href)}" ${item.id === currentPageId ? 'aria-current="page"' : ""}>${esc(item.label)}</a>`
+          `<a class="desktop-nav__link" href="${esc(siteUrl(item.href))}" ${item.id === currentPageId ? 'aria-current="page"' : ""}>${esc(item.label)}</a>`
       )
       .join("");
 
     headerEl.innerHTML = `
       <div class="container site-header__inner">
-        <a class="brand-mark" href="/" aria-label="${esc(data.meta.brandAr)} — الرئيسية">
+        <a class="brand-mark" href="${esc(siteUrl("/"))}" aria-label="${esc(data.meta.brandAr)} — الرئيسية">
           <span class="brand-mark__emblem" aria-hidden="true"><span></span></span>
           <span class="brand-mark__text">
             <span class="brand-mark__ar">${esc(data.meta.brandAr)}</span>
@@ -171,7 +191,7 @@ export function mountSharedChrome(data, currentPageId) {
       ${data.navigation
         .map(
           (item) => `
-        <a class="mobile-drawer__link" href="${esc(item.href)}" ${item.id === currentPageId ? 'aria-current="page"' : ""}>
+        <a class="mobile-drawer__link" href="${esc(siteUrl(item.href))}" ${item.id === currentPageId ? 'aria-current="page"' : ""}>
           <span>${esc(item.label)}</span>
           ${icon("arrowLeft")}
         </a>`
@@ -200,7 +220,7 @@ export function mountSharedChrome(data, currentPageId) {
       <div class="container">
         <div class="footer-grid">
           <div>
-            <a class="brand-mark" href="/">
+            <a class="brand-mark" href="${esc(siteUrl("/"))}">
               <span class="brand-mark__emblem" aria-hidden="true"><span></span></span>
               <span class="brand-mark__text">
                 <span class="brand-mark__ar">${esc(data.meta.brandAr)}</span>
@@ -213,7 +233,7 @@ export function mountSharedChrome(data, currentPageId) {
           <div>
             <h3 class="footer-col__title">الصفحات</h3>
             <ul class="footer-links">
-              ${data.navigation.map((item) => `<li><a href="${esc(item.href)}">${esc(item.label)}</a></li>`).join("")}
+              ${data.navigation.map((item) => `<li><a href="${esc(siteUrl(item.href))}">${esc(item.label)}</a></li>`).join("")}
             </ul>
           </div>
 
@@ -250,7 +270,7 @@ export function mountSharedChrome(data, currentPageId) {
 
         <div class="footer-bottom">
           <span>© ${yearAr} ${esc(data.footer.copyright)}</span>
-          <a class="footer-admin-link" href="/admin/">إدارة المحتوى</a>
+          <a class="footer-admin-link" href="${esc(siteUrl("/admin/"))}">إدارة المحتوى</a>
         </div>
       </div>
     `;
@@ -270,7 +290,7 @@ function mountFixedElements(data, currentPageId, waDefault, telHref) {
     document.body.appendChild(fixedRoot);
   }
 
-  const finishingTarget = currentPageId === "finishing" ? "#finishing-quote" : "/finishing/";
+  const finishingTarget = currentPageId === "finishing" ? "#finishing-quote" : siteUrl("/finishing/");
 
   fixedRoot.innerHTML = `
     <a class="finishing-tab" href="${esc(finishingTarget)}" aria-label="${esc(data.fixedElements.finishingTabAria)}">
@@ -398,7 +418,7 @@ export function renderFaqAccordion(container, items) {
 
 export function renderAreasSection(container, data) {
   if (!container) return;
-  const safeMapImg = sanitizeUrl(data.areas.mapImage);
+  const safeMapImg = data.areas.mapImage ? siteUrl(sanitizeUrl(data.areas.mapImage)) : "";
   container.innerHTML = `
     <div class="areas-lists">
       ${data.areas.regions
@@ -457,7 +477,7 @@ export function renderFinishingBanner(container, data) {
         <p class="finishing-banner__desc">${esc(b.description)}</p>
       </div>
       <div>
-        <a class="btn btn--primary" href="${esc(b.href)}">
+        <a class="btn btn--primary" href="${esc(siteUrl(b.href))}">
           <span>${esc(b.ctaLabel)}</span>
           ${icon("arrowLeft")}
         </a>
@@ -532,28 +552,42 @@ export function bindBookingForm(formEl, data, defaultServiceType = "") {
    ========================================================================== */
 
 export function initRevealObserver() {
-  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const nodes = document.querySelectorAll(".reveal");
+  const nodes = Array.from(document.querySelectorAll(".reveal"));
   if (!nodes.length) return;
 
-  if (prefersReduced || !("IntersectionObserver" in window)) {
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced) {
     nodes.forEach((n) => n.classList.add("is-visible"));
     return;
   }
 
   document.documentElement.classList.add("js-enhanced");
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
-  );
+  let queued = false;
+  const check = () => {
+    queued = false;
+    const viewport = window.innerHeight || document.documentElement.clientHeight;
+    nodes.forEach((el) => {
+      if (el.classList.contains("is-visible")) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.height === 0 && rect.width === 0) return;
+      // Reveal anything already on screen, or scrolled past, so nothing can
+      // stay invisible if a scroll event is missed.
+      if (rect.top < viewport * 0.94 && rect.bottom > -1) el.classList.add("is-visible");
+    });
+  };
 
-  nodes.forEach((el) => observer.observe(el));
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(check);
+  };
+
+  check();
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  window.addEventListener("load", schedule);
+  setTimeout(check, 400);
 }
+
+

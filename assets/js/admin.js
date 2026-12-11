@@ -1,11 +1,13 @@
 /* ==========================================================================
-   ذوق (Zawq) — Password-Protected Admin Editor
-   Edits packages, service & estimator prices, before/after & gallery slots,
-   and contact info. Saves directly to /api/content in preview server OR
-   saves browser preview + exports content.json on static hosting.
+   ذوق (Zawq) — Admin content editor
+   Edits packages, prices, estimator matrix, gallery & before/after slots,
+   contact details and the admin screen-lock password.
+   Publishing: commits data/content.json (and uploaded images) to GitHub
+   through the REST API with a fine-grained token the owner pastes in.
+   Fallback: download content.json and commit it by hand.
    ========================================================================== */
 
-import { loadContent, mountSharedChrome, PREVIEW_STORAGE_KEY, esc } from "./site.js";
+import { loadContent, mountSharedChrome, PREVIEW_STORAGE_KEY, esc, siteUrl } from "./site.js";
 
 const SESSION_KEY = "zawq_admin_session_pass_v1";
 
@@ -70,6 +72,163 @@ async function hashPassword(plain) {
 
 let state = null;
 let activePassword = "";
+
+/* --------------------------------------------------------------------------
+   GitHub persistence layer
+   The site is static (GitHub Pages), so "saving" means committing
+   data/content.json (and any uploaded image) through the GitHub REST API
+   using a fine-grained token the owner pastes in. The token lives only in
+   sessionStorage for this tab and is never written into the repo.
+   -------------------------------------------------------------------------- */
+
+const GH_TOKEN_KEY = "zawq_gh_token_v1";
+const GH_REPO_KEY = "zawq_gh_repo_v1";
+
+function ghConfig() {
+  const val = (id, fallback) => document.getElementById(id)?.value.trim() || fallback;
+  return {
+    token: val("gh-token", sessionStorage.getItem(GH_TOKEN_KEY) || ""),
+    owner: val("gh-owner", "Ashraf-AlRashidi"),
+    repo: val("gh-repo", "zouq"),
+    branch: val("gh-branch", "main")
+  };
+}
+
+function setGhBadge(text, tone = "idle") {
+  const el = document.getElementById("github-badge");
+  if (!el) return;
+  el.textContent = text;
+  el.dataset.tone = tone;
+}
+
+async function ghFetch(path, { method = "GET", body, token } = {}) {
+  const cfg = ghConfig();
+  const res = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token || cfg.token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(body ? { "Content-Type": "application/json" } : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = { raw: text };
+  }
+  if (!res.ok) {
+    const err = new Error(ghErrorMessage(res.status, data));
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function ghErrorMessage(status, data) {
+  if (status === 401) return "التوكن غير صحيح أو منتهي. اطلب توكن جديد من GitHub.";
+  if (status === 403) return "GitHub رفض الطلب. اتأكد إن التوكن فيه صلاحية Contents: Read and write على المستودع ده.";
+  if (status === 404) return "المستودع أو الملف مش موجود، أو التوكن مش عنده وصول ليه. راجع اسم المستخدم والمستودع والصلاحيات.";
+  if (status === 409 || status === 422) return "الملف اتعدل من مكان تاني في نفس اللحظة. اضغط «حفظ» تاني بعد ما تعمل تحديث للصفحة.";
+  return (data && data.message) || `GitHub رجع خطأ رقم ${status}.`;
+}
+
+function b64EncodeUnicode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = "";
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary);
+}
+
+function b64DecodeUnicode(b64) {
+  const binary = atob(String(b64).replace(/\s/g, ""));
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+async function ghGetFile(path) {
+  const cfg = ghConfig();
+  return ghFetch(`/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${encodeURIComponent(cfg.branch)}`);
+}
+
+async function ghPutFile(path, base64Content, message, sha) {
+  const cfg = ghConfig();
+  return ghFetch(`/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, {
+    method: "PUT",
+    body: {
+      message,
+      content: base64Content,
+      branch: cfg.branch,
+      ...(sha ? { sha } : {})
+    }
+  });
+}
+
+async function testGitHubConnection() {
+  const cfg = ghConfig();
+  if (!cfg.token) {
+    setGhBadge("محتاج توكن", "error");
+    setStatus("الصق توكن GitHub الأول عشان نقدر نحفظ على الموقع.", true);
+    return false;
+  }
+  setGhBadge("بنجرب الاتصال…", "busy");
+  try {
+    const repo = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}`);
+    const file = await ghGetFile("data/content.json");
+    sessionStorage.setItem(GH_TOKEN_KEY, cfg.token);
+    sessionStorage.setItem(GH_REPO_KEY, JSON.stringify({ owner: cfg.owner, repo: cfg.repo, branch: cfg.branch }));
+    setGhBadge(`متصل · ${repo.full_name}`, "ok");
+    setStatus(`الاتصال ناجح. آخر تحديث للمحتوى على GitHub: ${new Date(file.commit?.commit?.committer?.date || file.commit?.committer?.date || Date.now()).toLocaleString("ar-EG")}`);
+    return true;
+  } catch (err) {
+    setGhBadge("فشل الاتصال", "error");
+    setStatus(err.message, true);
+    return false;
+  }
+}
+
+/* Downscale + convert an image in the browser before committing it. */
+async function prepareImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const maxWidth = 1400;
+  const scale = Math.min(1, maxWidth / bitmap.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+  if (!blob) throw new Error("تعذر تجهيز الصورة في المتصفح. جرّب صورة بصيغة JPG أو PNG.");
+  return blob;
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function uploadImage(file, slotLabel) {
+  const cfg = ghConfig();
+  if (!cfg.token) throw new Error("الصق توكن GitHub الأول عشان نقدر نرفع الصور.");
+  const blob = await prepareImage(file);
+  const base = (slotLabel || "photo")
+    .toString()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "photo";
+  const path = `assets/images/${base}-${Date.now()}.webp`;
+  await ghPutFile(path, await blobToBase64(blob), `إضافة صورة: ${slotLabel || path}`);
+  return `/${path}`;
+}
 
 function setStatus(message, isError = false) {
   const el = document.getElementById("admin-status");
@@ -302,6 +461,17 @@ function renderGalleryPanel() {
             <label class="field__label">رابط صورة «بعد» (مثال: /assets/images/after1.jpg)</label>
             <input class="field__input" dir="ltr" data-ba-field="afterImage" value="${esc(slot.afterImage || "")}" placeholder="اتركه فارغاً للإطار البديل">
           </div>
+          <div class="field field--full upload-row">
+            <span class="upload-row__hint">أو ارفع الصور من جهازك (بتتحول WebP وبتتصغّر تلقائيًا):</span>
+            <label class="btn btn--ghost upload-btn">
+              <input type="file" accept="image/*" hidden data-upload-kind="ba" data-upload-idx="${idx}" data-upload-field="beforeImage" data-upload-label="${esc(slot.title)} - قبل">
+              رفع صورة «قبل»
+            </label>
+            <label class="btn btn--ghost upload-btn">
+              <input type="file" accept="image/*" hidden data-upload-kind="ba" data-upload-idx="${idx}" data-upload-field="afterImage" data-upload-label="${esc(slot.title)} - بعد">
+              رفع صورة «بعد»
+            </label>
+          </div>
         </div>
       </div>`
       )
@@ -338,6 +508,14 @@ function renderGalleryPanel() {
           <div class="field">
             <label class="field__label">رابط الصورة</label>
             <input class="field__input" dir="ltr" data-slot-field="imageUrl" value="${esc(slot.imageUrl || "")}" placeholder="/assets/images/photo.jpg">
+          </div>
+          <div class="field field--full upload-row">
+            <span class="upload-row__hint">أو ارفع صورة من جهازك:</span>
+            <label class="btn btn--ghost upload-btn">
+              <input type="file" accept="image/*" hidden data-upload-kind="slot" data-upload-idx="${idx}" data-upload-field="imageUrl" data-upload-label="${esc(slot.label)}">
+              رفع صورة
+            </label>
+            ${slot.imageUrl ? `<span class="upload-thumb"><img src="${esc(siteUrl(slot.imageUrl))}" alt=""></span>` : ""}
           </div>
         </div>
       </div>`
@@ -400,6 +578,31 @@ function renderGalleryPanel() {
       input.addEventListener("input", () => {
         state.gallerySlots[idx][input.dataset.slotField] = input.value;
       });
+    });
+  });
+
+  panel.querySelectorAll("input[type=file][data-upload-kind]").forEach((input) => {
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const { uploadKind, uploadIdx, uploadField, uploadLabel } = input.dataset;
+      const idx = Number(uploadIdx);
+      const label = input.closest(".upload-btn");
+      const previousText = label ? label.lastChild.textContent : "";
+      if (label) label.lastChild.textContent = " بنرفع…";
+      try {
+        setStatus(`بنرفع الصورة: ${uploadLabel}…`);
+        const url = await uploadImage(file, uploadLabel);
+        if (uploadKind === "ba") state.beforeAfter.slots[idx][uploadField] = url;
+        else state.gallerySlots[idx][uploadField] = url;
+        setStatus(`اترفعت الصورة: ${url} — اضغط «حفظ ونشر التعديلات» لتثبيت باقي التعديلات.`);
+        renderGalleryPanel();
+      } catch (err) {
+        setStatus(err.message, true);
+        if (label) label.lastChild.textContent = previousText;
+      } finally {
+        input.value = "";
+      }
     });
   });
 }
@@ -498,29 +701,48 @@ function downloadJson() {
 }
 
 async function saveContent() {
-  localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(state));
+  const cfg = ghConfig();
+  const saveBtn = document.getElementById("btn-save-content");
+  const originalLabel = saveBtn.textContent;
 
-  try {
-    const res = await fetch("/api/content", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Admin-Password": activePassword
-      },
-      body: JSON.stringify(state)
-    });
-    if (res.ok) {
-      localStorage.removeItem(PREVIEW_STORAGE_KEY);
-      setStatus("تم حفظ التعديلات مباشرة في ملف data/content.json بنجاح.");
-      return;
-    }
-  } catch {
-    // Static host fallback (Hostinger / Vercel)
+  if (!cfg.token) {
+    localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(state));
+    setStatus(
+      "التعديلات ظاهرة في المعاينة على المتصفح بس. عشان تنشرها على الموقع: الصق توكن GitHub فوق واضغط «حفظ ونشر التعديلات» تاني، أو نزّل ملف JSON وارفعه يدويًا.",
+      true
+    );
+    document.getElementById("github-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
   }
 
-  setStatus(
-    "تم حفظ المعاينة على متصفحك فوراً. للاستضافة الثابتة (Hostinger / Vercel)، اضغط «تحميل JSON» واستبدل ملف data/content.json."
-  );
+  saveBtn.disabled = true;
+  saveBtn.textContent = "بنرفع على GitHub…";
+  setStatus("بنحفظ التعديلات على GitHub…");
+
+  try {
+    const file = await ghGetFile("data/content.json");
+    const payload = JSON.stringify(state, null, 2) + "\n";
+    const result = await ghPutFile(
+      "data/content.json",
+      b64EncodeUnicode(payload),
+      "تحديث محتوى الموقع من لوحة التحكم",
+      file.sha
+    );
+    localStorage.removeItem(PREVIEW_STORAGE_KEY);
+    const commitUrl = result?.commit?.html_url || `https://github.com/${cfg.owner}/${cfg.repo}/commits/${cfg.branch}`;
+    setGhBadge(`متصل · ${cfg.owner}/${cfg.repo}`, "ok");
+    setStatus(`تم النشر. GitHub بيجهّز الموقع خلال دقيقة تقريبًا. تفاصيل الالتزام: ${commitUrl}`);
+    const statusEl = document.getElementById("admin-status");
+    if (statusEl && commitUrl) {
+      statusEl.innerHTML = `تم النشر على GitHub. الموقع بيتحدث خلال دقيقة تقريبًا. <a href="${esc(commitUrl)}" target="_blank" rel="noopener" style="text-decoration:underline;">شوف الالتزام على GitHub</a>`;
+    }
+  } catch (err) {
+    localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(state));
+    setStatus(`${err.message} — التعديلات محفوظة في معاينة المتصفح لحد ما تحل المشكلة.`, true);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = originalLabel;
+  }
 }
 
 function mountEditor() {
@@ -542,6 +764,27 @@ function mountEditor() {
 
   document.getElementById("btn-save-content").addEventListener("click", saveContent);
   document.getElementById("btn-download-json").addEventListener("click", downloadJson);
+
+  const testBtn = document.getElementById("btn-test-gh");
+  if (testBtn) testBtn.addEventListener("click", testGitHubConnection);
+
+  const savedRepo = sessionStorage.getItem(GH_REPO_KEY);
+  if (savedRepo) {
+    try {
+      const parsed = JSON.parse(savedRepo);
+      if (parsed.owner) document.getElementById("gh-owner").value = parsed.owner;
+      if (parsed.repo) document.getElementById("gh-repo").value = parsed.repo;
+      if (parsed.branch) document.getElementById("gh-branch").value = parsed.branch;
+    } catch {
+      /* ignore */
+    }
+  }
+  const savedToken = sessionStorage.getItem(GH_TOKEN_KEY);
+  if (savedToken) {
+    document.getElementById("gh-token").value = savedToken;
+    setGhBadge("توكن محفوظ في التاب ده", "idle");
+    testGitHubConnection();
+  }
   document.getElementById("btn-logout").addEventListener("click", () => {
     sessionStorage.removeItem(SESSION_KEY);
     location.reload();
