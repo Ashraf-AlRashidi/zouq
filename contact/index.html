@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0B0C">
+  <title>تواصل معنا | ذوق</title>
+  <meta name="description" content="تواصل مع ذوق لحجز تنظيف شاليهك أو منزلك أو تنظيف ما بعد التشطيب في الساحل الشمالي والقاهرة.">
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/design-system.css">
+  <link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body data-page="contact">
+  <a class="skip-link" href="#main-content">الانتقال إلى المحتوى</a>
+  <header class="site-header" id="site-header"></header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container" id="page-hero-inner">
+        <span class="eyebrow">تواصل معنا</span>
+        <h1 class="page-hero__title">يسعدنا استقبال تفاصيل مكانك.</h1>
+        <p class="page-hero__subtitle">تواصل معنا عبر واتساب أو الاتصال المباشر، أو املأ نموذج الحجز وسنرد عليك بالتفاصيل والميعاد المناسب.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="booking-shell">
+          <form class="card reveal" id="contact-form" novalidate>
+            <h2 style="font-size:1.35rem;margin-block-end:18px;">نموذج الحجز وطلب عرض السعر</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label class="field__label" for="cnt-name">الاسم</label>
+                <input class="field__input" id="cnt-name" name="name" type="text" autocomplete="name" placeholder="مثال: سارة علي" required>
+              </div>
+              <div class="field">
+                <label class="field__label" for="cnt-phone">رقم الهاتف</label>
+                <input class="field__input" id="cnt-phone" name="phone" type="tel" dir="ltr" autocomplete="tel" placeholder="010 0000 0000" required>
+              </div>
+              <div class="field">
+                <label class="field__label" for="cnt-area">المنطقة</label>
+                <select class="field__select" id="cnt-area" name="area" required></select>
+              </div>
+              <div class="field">
+                <label class="field__label" for="cnt-date">التاريخ المفضل</label>
+                <input class="field__input" id="cnt-date" name="date" type="date">
+              </div>
+              <div class="field field--full">
+                <label class="field__label" for="cnt-type">نوع الخدمة</label>
+                <select class="field__select" id="cnt-type" name="type"></select>
+              </div>
+              <div class="field field--full">
+                <label class="field__label" for="cnt-notes">ملاحظات إضافية (اختياري)</label>
+                <textarea class="field__textarea" id="cnt-notes" name="notes" placeholder="المساحة التقريبية، عدد الغرف، أو أي تفاصيل تحب تذكرها"></textarea>
+              </div>
+            </div>
+            <div style="margin-block-start:20px;display:flex;flex-direction:column;gap:12px;">
+              <button class="btn btn--primary btn--full" type="submit">أرسل الطلب عبر واتساب</button>
+              <p class="form-feedback" aria-live="polite"></p>
+            </div>
+          </form>
+
+          <aside class="booking-aside reveal">
+            <div class="card">
+              <h2 style="font-size:1.15rem;margin-block-end:16px;">قنوات التواصل المباشر</h2>
+              <div class="contact-pill-list" id="contact-direct-cards"></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider" aria-hidden="true"><span class="section-divider__gem"></span></div>
+
+    <section class="section section--lazy">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">مناطق التغطية</span>
+          <h2 class="section-title">الساحل الشمالي والقاهرة</h2>
+        </div>
+        <div class="areas-layout" id="areas-layout"></div>
+      </div>
+    </section>
+
+    <section class="section section--tight section--lazy">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">الأسئلة الشائعة</span>
+          <h2 class="section-title">قبل التواصل</h2>
+        </div>
+        <div class="faq-list" id="faq-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+  <script type="module" src="/assets/js/subpages.js"></script>
+</body>
+</html>

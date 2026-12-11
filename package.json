@@ -1,0 +1,12 @@
+{
+  "name": "zawq-cleaning-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ذوق — موقع عربي فاخر لخدمات تنظيف الشاليهات والمنازل في الساحل الشمالي والقاهرة",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check-budget": "node scripts/check-budget.mjs"
+  }
+}

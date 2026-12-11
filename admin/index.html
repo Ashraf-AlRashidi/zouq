@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0B0C">
+  <meta name="robots" content="noindex, nofollow">
+  <title>لوحة إدارة المحتوى | ذوق</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/design-system.css">
+  <link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body data-page="admin" class="no-mobile-bar">
+  <a class="skip-link" href="#main-content">الانتقال إلى المحتوى</a>
+  <header class="site-header" id="site-header"></header>
+
+  <main id="main-content">
+    <!-- Password Gate -->
+    <section class="container" id="admin-gate-wrap">
+      <div class="card card--gold admin-gate">
+        <span class="eyebrow">لوحة التحكم</span>
+        <h1 style="font-size:1.6rem;margin-block-end:8px;">إدارة محتوى ذوق</h1>
+        <p style="font-size:0.92rem;color:var(--ink-secondary);margin-block-end:20px;">
+          أدخل كلمة المرور لإدارة الباقات، الأسعار، تقدير المساحات، ومساحات الصور.
+        </p>
+        <form id="admin-login-form" novalidate style="display:flex;flex-direction:column;gap:14px;">
+          <div class="field">
+            <label class="field__label" for="admin-pass">كلمة المرور</label>
+            <input class="field__input" id="admin-pass" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required>
+          </div>
+          <button class="btn btn--primary btn--full" type="submit">دخول لوحة التحكم</button>
+          <p class="form-feedback" id="admin-login-error" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Authenticated Editor -->
+    <div id="admin-app" hidden>
+      <div class="admin-bar">
+        <div class="container admin-bar__inner">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="color:var(--gold-light);">إدارة content.json</strong>
+            <a class="btn btn--ghost" href="/" style="min-height:44px;">معاينة الموقع</a>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn--primary" type="button" id="btn-save-content">حفظ التعديلات</button>
+            <button class="btn btn--secondary" type="button" id="btn-download-json">تحميل JSON</button>
+            <button class="btn btn--ghost" type="button" id="btn-logout">خروج</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="section section--tight">
+        <div class="container">
+          <div class="admin-status" id="admin-status" role="status" aria-live="polite"></div>
+
+          <div class="admin-tabs" role="tablist" aria-label="أقسام الإدارة">
+            <button class="admin-tab" type="button" role="tab" data-tab="packages" aria-selected="true">الباقات</button>
+            <button class="admin-tab" type="button" role="tab" data-tab="pricing" aria-selected="false">الخدمات والأسعار</button>
+            <button class="admin-tab" type="button" role="tab" data-tab="gallery" aria-selected="false">الصور وقبل وبعد</button>
+            <button class="admin-tab" type="button" role="tab" data-tab="general" aria-selected="false">التواصل والأمان</button>
+          </div>
+
+          <div class="admin-panel is-active" id="panel-packages"></div>
+          <div class="admin-panel" id="panel-pricing"></div>
+          <div class="admin-panel" id="panel-gallery"></div>
+          <div class="admin-panel" id="panel-general"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+  <script type="module" src="/assets/js/admin.js"></script>
+</body>
+</html>
